@@ -1,0 +1,38 @@
+name = "memos-cf"
+main = "src/worker.js"
+compatibility_date = "2024-11-01"
+
+# Cloudflare account
+account_id = "4c91fc0b9f105188a221992a267e078a"
+
+# Static assets served from the public directory (run_worker_first so /api/* GETs reach the Worker)
+assets = { directory = "./public", binding = "ASSETS", run_worker_first = true, not_found_handling = "single-page-application" }
+
+# Custom domain (already provisioned on the Worker; keep in dash.cloudflare.com)
+# routes = [
+#   { pattern = "memos.oopss.top", custom_domain = true },
+# ]
+
+# -------------------------------
+# D1 database (users, memos, tags)
+# -------------------------------
+[[d1_databases]]
+binding = "DB"
+database_name = "memos-cf-db"
+database_id = "0e5398ac-e6e9-499f-a583-856b09f69533"
+
+# -------------------------------
+# KV namespace (login sessions)
+# -------------------------------
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "2cfd17aa01f54f8f9610e5bb66b8456b"
+
+[vars]
+# Image upload service
+UPLOAD_URL = "https://admin.oopss.top/upload"
+
+# The administrator account email (first registered user becomes the admin)
+ADMIN_EMAIL = "bcihal@qq.com"
+
+SITE_NAME = "Memos"
