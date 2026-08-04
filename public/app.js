@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
@@ -393,7 +393,7 @@ function renderApp() {
     </div>
   </div>`;
 
-  if (loggedIn && !onApi && state.scope === 'home') bindComposer();
+  if (loggedIn && !onApi && !state.detailId && state.scope === 'home') bindComposer();
   bindGlobal();
   if (!onApi) renderTimeline();
   updateLoadMore();
@@ -411,6 +411,7 @@ function updateLoadMore() {
 // ---------- composer bindings ----------
 function bindComposer() {
   const ta = $('#composer-input');
+  if (!ta) return;
   ta.addEventListener('input', () => {
     state.draft = ta.value;
     ta.style.height = 'auto';
