@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '9';
+const APP_VERSION = '10';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
@@ -871,6 +871,7 @@ const res = await fetch('/api/upload', { method: 'POST', body: fd });</pre>
 {"memos":[{"id":1,"content":"私密内容","visibility":"PRIVATE","creator":{"nickname":"Brandon","avatarUrl":"..."}}],"total":1,"page":1,"size":20,"hasMore":false}</pre>
 
     <h3>评论（GET /api/memo/:id/comments，公开的无需登录；POST 需登录）</h3>
+    <p style="font-size:13px;color:var(--muted-foreground)">评论以 <code>@qwen</code> 开头会自动召唤 AI 助手公开回复（以 @qwen 用户身份，深蓝色头像）。</p>
     <pre>响应：
 {
   "comments": [

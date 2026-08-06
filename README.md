@@ -11,6 +11,7 @@ self-hosted note-taking web app — rebuilt on Cloudflare's free-tier infrastruc
 - **Visibility** — publish a memo as **公开** (appears in the 广场/Explore feed, visible to everyone incl. logged-out visitors) or **私密** (visible only to the owner & API).
 - **Public home** — logged-out visitors can browse the public 广场 feed and are prompted to 登录/注册 when taking actions.
 - **Avatar upload** — upload your own avatar (via `https://admin.oopss.top/upload`).
+- **Per-memo detail + comments** — each memo has a unique URL (`/m/:id`) with a discussion; start a comment with **`@qwen`** and the AI assistant replies publicly as `@qwen` (dark-blue avatar).
 - **API key** — generate a Memos-compatible API key in Settings; use it as `Authorization: Bearer <key>` with the `/api/v1` API.
 - **Memos timeline** — create, edit, delete, pin/unpin; Markdown; `#tag` filtering; search; relative timestamps.
 - **Memos-style UI** — design tokens ported 1:1 from `usememos/memos` (OKLCH palette, left navigation rail, centered timeline), light/dark themes.

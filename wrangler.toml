@@ -35,4 +35,8 @@ UPLOAD_URL = "https://admin.oopss.top/upload"
 # The administrator account email (first registered user becomes the admin)
 ADMIN_EMAIL = "bcihal@qq.com"
 
+# Qwen AI assistant (API key is stored as a Cloudflare secret, not in this file)
+QWEN_API_URL = "https://api-ai.7e.ink/v1/chat/completions"
+QWEN_MODEL = "Qwen3.5"
+
 SITE_NAME = "Memos"
