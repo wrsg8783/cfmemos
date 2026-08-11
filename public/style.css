@@ -340,3 +340,5 @@ a:hover { text-decoration: underline; }
 .comment-form textarea:focus { border-color: var(--ring); }
 .comment-form-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
 .comment-login { color: var(--muted-foreground); font-size: 13px; }
+
+.memo-source:hover { background: transparent; cursor: default; }

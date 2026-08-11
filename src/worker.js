@@ -73,7 +73,7 @@ async function apiRoute(request, env, url, path, method) {
 
   // ---- memos ----
   if (path === '/api/memos' && method === 'GET') return listMemos(env, user, url);
-  if (path === '/api/memos' && method === 'POST') return createMemo(env, user, await readJson(request), url.origin);
+  if (path === '/api/memos' && method === 'POST') return createMemo(env, user, await readJson(request), url.origin, request);
   if (path === '/api/stats' && method === 'GET') return stats(env, user);
 
   const memoMatch = path.match(/^\/api\/memo\/(\d+)$/);

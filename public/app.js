@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
@@ -308,6 +308,7 @@ function memoCard(m) {
     <div class="memo-foot">
       ${m.pinned ? `<span class="foot-item pinned-flag">${IC.pin} 已置顶</span>` : ''}
       <button class="foot-item" data-open="${m.id}">${IC.link} 详情</button>
+      ${m.ipLocation || m.device ? `<span class="foot-item memo-source">${[m.ipLocation ? '📍 ' + m.ipLocation : '', m.device].filter(Boolean).join(' · ')}</span>` : ''}
     </div>
   </div>`;
 }

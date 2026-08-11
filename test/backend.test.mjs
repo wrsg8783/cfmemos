@@ -44,7 +44,7 @@ const DB = {
       async run() {
         const args = bound.slice();
         if (/^INSERT INTO users/i.test(sql)) { const t=db.users; const row={id:t.nextId++,username:args[0],nickname:args[1],password:args[2],salt:args[3],role:args[4],email:args[5]||'',avatar_url:'',created_ts:args[6],updated_ts:args[7]}; t.rows.push(row); return { meta:{last_row_id:row.id} }; }
-        if (/^INSERT INTO memos/i.test(sql)) { const t=db.memos; const row={id:t.nextId++,uid:args[0],content:args[1],visibility:args[2],pinned:0,created_ts:args[3],updated_ts:args[4]}; t.rows.push(row); return { meta:{last_row_id:row.id} }; }
+        if (/^INSERT INTO memos/i.test(sql)) { const t=db.memos; const row={id:t.nextId++,uid:args[0],content:args[1],visibility:args[2],pinned:0,ip:args[3]||'',ip_location:args[4]||'',device:args[5]||'',created_ts:args[6],updated_ts:args[7]}; t.rows.push(row); return { meta:{last_row_id:row.id} }; }
         if (/INSERT OR IGNORE INTO tags/i.test(sql)) { const t=db.tags; if(!t.rows.some(r=>r.uid===args[0]&&r.name===args[1])) t.rows.push({id:t.nextId++,uid:args[0],name:args[1],created_ts:args[2]}); return { meta:{last_row_id:1} }; }
         if (/^INSERT INTO comments/i.test(sql)) { const t=db.comments; t.rows.push({id:t.nextId++,memo_id:args[0],uid:args[1],content:args[2],created_ts:args[3]}); return { meta:{last_row_id: t.rows[t.rows.length-1].id} }; }
         if (/^INSERT INTO verifications/i.test(sql)) { const t=db.verifications; t.rows.push({id:t.nextId++,email:args[0],purpose:args[1],code:args[2],expires_ts:args[3],used:0,created_ts:args[4]}); return { meta:{last_row_id:1} }; }

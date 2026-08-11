@@ -1,4 +1,5 @@
 import { json, error, now, extractTags } from './utils.js';
+import { resolveIpLocation, parseDevice } from './geo.js';
 
 // Render a memo row + owner
 async function rowToMemo(env, row) {
@@ -22,6 +23,8 @@ async function rowToMemo(env, row) {
     pinned: !!row.pinned,
     createdTs: row.created_ts,
     updatedTs: row.updated_ts,
+    ipLocation: row.ip_location || '',
+    device: row.device || '',
     tags,
     creator: owner
       ? { id: owner.id, nickname: owner.nickname, username: owner.username, avatarUrl: owner.avatar_url || '' }
@@ -49,16 +52,25 @@ export async function getMemo(env, user, id, origin) {
 }
 
 // ---------- create ----------
-export async function createMemo(env, user, body, origin = "") {
+export async function createMemo(env, user, body, origin = "", request = null) {
   const content = (body.content || '').toString();
   if (!content.trim()) return error('内容不能为空。');
   const visibility = body.visibility === 'PUBLIC' ? 'PUBLIC' : 'PRIVATE';
   const ts = now();
 
+  // IP location + device metadata for the UI (the raw IP is never exposed in the API)
+  let ip = '', ipLocation = '', device = '';
+  if (request) {
+    ip = request.headers.get('CF-Connecting-IP') || request.headers.get('x-forwarded-for') || '';
+    const ua = request.headers.get('User-Agent') || '';
+    device = ua ? parseDevice(ua) : '';
+    if (ip) ipLocation = await resolveIpLocation(env, ip);
+  }
+
   const res = await env.DB.prepare(
-    'INSERT INTO memos (uid, content, visibility, pinned, created_ts, updated_ts) VALUES (?,?,?,0,?,?)'
+    'INSERT INTO memos (uid, content, visibility, pinned, ip, ip_location, device, created_ts, updated_ts) VALUES (?,?,?,0,?,?,?,?,?)'
   )
-    .bind(user.id, content, visibility, ts, ts)
+    .bind(user.id, content, visibility, ip, ipLocation, device, ts, ts)
     .run();
 
   const id = res.meta.last_row_id;
