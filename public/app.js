@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '11';
+const APP_VERSION = '12';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
@@ -25,9 +25,12 @@ const state = {
   draft: '',
   pendingImages: [],
   visibility: 'PRIVATE',
+  anonymous: false, // post/comment as shared anonymous identity "momo"
   apiPage: false,
   detailId: null,
 };
+
+const MOMO_AVATAR = 'https://jsd.oopss.top/uploads/2026/08110001.webp';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -325,15 +328,24 @@ function renderTimeline() {
 
 // ---------- composer ----------
 function renderComposer() {
+  const anon = state.anonymous;
   const vis = state.visibility;
+  const u = state.user;
+  const idHtml = (anon || !u)
+    ? `<span class="anon-id">${avatarHtml({ avatarUrl: MOMO_AVATAR })}<span>匿名(momo)发布</span></span>`
+    : `<span class="anon-id">${avatarHtml(u)}<span>${esc(u.nickname || u.username)}</span></span>`;
   return `
   <div class="composer">
+    <div class="composer-id">
+      ${idHtml}
+      ${u ? `<button class="anon-btn" data-anon title="切换匿名">${anon ? '退出匿名' : '匿名发布'}</button>` : ''}
+    </div>
     <textarea id="composer-input" placeholder="有什么想法？">${esc(state.draft)}</textarea>
-    ${state.pendingImages.length ? `<div class="resource-preview">${state.pendingImages.map((u, i) => `<div class="rm"><img src="${esc(u)}" alt=""/><button class="x" data-rmimg="${i}">${IC.close}</button></div>`).join('')}</div>` : ''}
+    ${state.pendingImages.length ? `<div class="resource-preview">${state.pendingImages.map((u2, i) => `<div class="rm"><img src="${esc(u2)}" alt=""/><button class="x" data-rmimg="${i}">${IC.close}</button></div>`).join('')}</div>` : ''}
     <div class="composer-toolbar">
       <button class="tb-btn" data-tb="img" title="上传图片">${IC.image}</button>
       <div class="spacer"></div>
-      <button class="vis-btn" data-vis title="可见性">${vis === 'PUBLIC' ? IC.world + ' 公开' : IC.lock + ' 私密'}</button>
+      ${u && !anon ? `<button class="vis-btn" data-vis title="可见性">${vis === 'PUBLIC' ? IC.world + ' 公开' : IC.lock + ' 私密'}</button>` : ''}
       <button class="save-btn" id="composer-save">发布</button>
     </div>
   </div>`;
@@ -373,7 +385,7 @@ function renderApp() {
     ? apiDocsHtml()
     : state.detailId
       ? '<div id="memo-detail" class="memo-detail"></div>'
-      : `${loggedIn && state.scope === 'home' ? renderComposer() : ''}
+      : `${renderComposer()}
         <div class="memo-list" id="memo-list"></div>
         <button class="load-more" id="load-more" hidden>加载更多</button>`;
 
@@ -394,7 +406,7 @@ function renderApp() {
     </div>
   </div>`;
 
-  if (loggedIn && !onApi && !state.detailId && state.scope === 'home') bindComposer();
+  if (!onApi && !state.detailId) bindComposer();
   bindGlobal();
   if (!onApi) renderTimeline();
   updateLoadMore();
@@ -419,12 +431,17 @@ function bindComposer() {
     ta.style.height = Math.min(ta.scrollHeight, 320) + 'px';
   });
   ta.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submitMemo(); });
-  $('#composer-save').addEventListener('click', submitMemo);
-  $('[data-vis]').addEventListener('click', () => {
+  const saveBtn = $('#composer-save');
+  if (saveBtn) saveBtn.addEventListener('click', submitMemo);
+  const visBtn = $('[data-vis]');
+  if (visBtn) visBtn.addEventListener('click', () => {
     state.visibility = state.visibility === 'PUBLIC' ? 'PRIVATE' : 'PUBLIC';
-    $('[data-vis]').innerHTML = (state.visibility === 'PUBLIC' ? IC.world + ' 公开' : IC.lock + ' 私密');
+    visBtn.innerHTML = (state.visibility === 'PUBLIC' ? IC.world + ' 公开' : IC.lock + ' 私密');
   });
-  $('[data-tb="img"]').addEventListener('click', () => {
+  const anonBtn = $('[data-anon]');
+  if (anonBtn) anonBtn.addEventListener('click', () => { state.anonymous = !state.anonymous; renderApp(); });
+  const tbImg = $('[data-tb="img"]');
+  if (tbImg) tbImg.addEventListener('click', () => {
     const fi = document.createElement('input');
     fi.type = 'file'; fi.accept = 'image/*';
     fi.onchange = () => { if (fi.files[0]) uploadImageLocal(fi.files[0]); };
@@ -472,8 +489,10 @@ async function submitMemo() {
   }
   if (!content) { toast('内容不能为空。', true); return; }
   try {
-    await api('/memos', { method: 'POST', body: { content, visibility: state.visibility } });
-    ta.value = ''; ta.style.height = 'auto'; state.draft = ''; state.pendingImages = [];
+    const body = { content, visibility: state.anonymous ? 'PUBLIC' : state.visibility };
+    if (state.anonymous) body.anonymous = true;
+    await api('/memos', { method: 'POST', body });
+    ta.value = ''; ta.style.height = 'auto'; state.draft = ''; state.pendingImages = []; state.anonymous = false;
     toast('已发布');
     await loadMemos(true);
   } catch (err) { toast(err.message, true); }
@@ -718,9 +737,10 @@ async function init() {
     await loadMemos(true);
     return;
   } catch (err) {
-    // Not logged in → public explore home
+    // Not logged in → public explore home (posting is anonymous)
     state.user = null;
     state.scope = 'explore';
+    state.anonymous = true;
     renderApp();
     await loadMemos(true);
   }
@@ -769,12 +789,12 @@ function apiDocsHtml() {
       <tr><td>GET/PATCH</td><td><code>/api/auth/me</code></td><td>获取/更新个人信息 <code>{nickname, avatarUrl}</code></td></tr>
       <tr><td>GET/POST</td><td><code>/api/auth/apikey</code></td><td>查看 / 重新生成 API Key</td></tr>
       <tr><td>GET</td><td><code>/api/memos</code></td><td>列表，参数 <code>page, size, tag, keyword, scope=PUBLIC</code>（公开，<b>无需登录</b>）/ <code>scope=ALL</code>（管理员查看全站所有说说）</td></tr>
-      <tr><td>POST</td><td><code>/api/memos</code></td><td>发布 <code>{content, visibility}</code>（PUBLIC 公开 → 广场 / PRIVATE 私密 → 仅自己）</td></tr>
+      <tr><td>POST</td><td><code>/api/memos</code></td><td>发布 <code>{content, visibility, anonymous}</code>（anonymous=true 匿名，昵称统一 <b>momo</b>、固定头像，自动公开到广场，<b>无需登录</b>）</td></tr>
       <tr><td>PATCH</td><td><code>/api/memo/:id</code></td><td>编辑</td></tr>
       <tr><td>DELETE</td><td><code>/api/memo/:id</code></td><td>删除</td></tr>
       <tr><td>GET</td><td><code>/api/memo/:id</code></td><td>单条详情（公开的无需登录），返回含 <code>link</code> 永久链接</td></tr>
       <tr><td>GET</td><td><code>/api/memo/:id/comments</code></td><td>查看评论（公开说说无需登录）</td></tr>
-      <tr><td>POST</td><td><code>/api/memo/:id/comments</code></td><td>发表评论（需登录）</td></tr>
+      <tr><td>POST</td><td><code>/api/memo/:id/comments</code></td><td>发表评论 <code>{content, anonymous}</code>（anonymous=true 匿名，昵称 <b>momo</b>，<b>无需登录</b>）</td></tr>
       <tr><td>DELETE</td><td><code>/api/comment/:id</code></td><td>删除自己的评论</td></tr>
       <tr><td>POST</td><td><code>/api/memo/:id/pin</code></td><td>置顶 / 取消置顶</td></tr>
       <tr><td>POST</td><td><code>/api/upload</code></td><td>上传图片（multipart/form-data，字段名任意，如 <code>image</code>）</td></tr>
@@ -961,6 +981,18 @@ function commentHtml(c) {
 function renderDetail(memo, comments) {
   const wrap = $('#memo-detail');
   if (!wrap) return;
+  const commentForm = '<div class="comment-form">' +
+      '<div class="comment-form-id">' +
+        (state.user
+          ? avatarHtml(state.user) + '<span>' + esc(state.user.nickname || state.user.username) + '</span>'
+          : '<span class="anon-id">' + avatarHtml({ avatarUrl: MOMO_AVATAR }) + '<span>匿名(momo)评论</span></span>') +
+      '</div>' +
+      '<textarea id="comment-input" placeholder="写下你的评论..."></textarea>' +
+      '<div class="comment-form-actions">' +
+        (state.user ? '<label class="anon-check"><input type="checkbox" id="comment-anon"> 匿名</label>' : '') +
+        '<button class="btn btn-primary" id="comment-send">发表评论</button>' +
+      '</div>' +
+    '</div>';
   wrap.innerHTML = `
     <div class="detail-head">
       <button class="btn btn-outline" id="detail-back" style="height:32px;font-size:13px">← 返回</button>
@@ -972,12 +1004,7 @@ function renderDetail(memo, comments) {
       <div id="comment-list">
         ${comments.length ? comments.map(commentHtml).join('') : '<div class="empty">还没有评论，来抢沙发吧！</div>'}
       </div>
-      ${state.user
-        ? `<div class="comment-form">
-            <textarea id="comment-input" placeholder="写下你的评论..."></textarea>
-            <div class="comment-form-actions"><button class="btn btn-primary" id="comment-send">发表评论</button></div>
-          </div>`
-        : `<p class="comment-login"><a href="#" id="comment-login">登录</a> 后可发表评论</p>`}
+      ${commentForm}
     </div>`;
   $('#detail-back').addEventListener('click', () => { history.pushState({}, '', '/'); state.detailId = null; renderApp(); if (state.scope === 'home') loadMemos(true); });
   const send = $('#comment-send');
@@ -993,7 +1020,11 @@ async function submitComment() {
   const content = input ? input.value.trim() : '';
   if (!content) { toast('评论内容不能为空。', true); return; }
   try {
-    await api('/memo/' + state.detailId + '/comments', { method: 'POST', body: { content } });
+    const anonEl = document.getElementById('comment-anon');
+    const anon = !state.user || (anonEl ? anonEl.checked : false);
+    const body = { content };
+    if (anon) body.anonymous = true;
+    await api('/memo/' + state.detailId + '/comments', { method: 'POST', body });
     await loadDetail();
     toast('评论已发布');
   } catch (err) { toast(err.message, true); }

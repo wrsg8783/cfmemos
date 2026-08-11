@@ -6,6 +6,7 @@ import {
 import { createMemo, listMemos, getMemo, updateMemo, deleteMemo, togglePin, stats } from './memos.js';
 import { addComment, listComments, deleteComment } from './comments.js';
 import { uploadImage } from './upload.js';
+import { getAnonymousUser } from './anonymous.js';
 import * as v1 from './memosV1.js';
 
 export default {
@@ -62,6 +63,27 @@ async function apiRoute(request, env, url, path, method) {
   // ---- upload (no auth required — matches the upstream image service spec) ----
   if (path === '/api/upload' && method === 'POST') return uploadImage(request, env);
 
+  // ---- anonymous posting (no login needed) ----
+  const isAnon = (b) => b && (b.anonymous === true || b.anonymous === 'true' || b.anonymous === 1);
+  let anonMemoBody = null, anonCommentBody = null;
+  if (path === '/api/memos' && method === 'POST') {
+    const body = await readJson(request);
+    if (isAnon(body)) {
+      const momo = await getAnonymousUser(env);
+      return createMemo(env, momo, { ...body, visibility: 'PUBLIC', anonymous: true }, url.origin, request);
+    }
+    anonMemoBody = body; // reuse for the authenticated path below
+  }
+  const cmAnon = path.match(/^\/api\/memo\/(\d+)\/comments$/);
+  if (cmAnon && method === 'POST') {
+    const body = await readJson(request);
+    if (isAnon(body)) {
+      const momo = await getAnonymousUser(env);
+      return addComment(env, momo, cmAnon[1], body);
+    }
+    anonCommentBody = body; // reuse for the authenticated path below
+  }
+
   // ---- everything below requires a valid session (session token or API key) ----
   const user = await currentUser(env, request);
   if (!user) return error('请先登录。', 401);
@@ -73,7 +95,7 @@ async function apiRoute(request, env, url, path, method) {
 
   // ---- memos ----
   if (path === '/api/memos' && method === 'GET') return listMemos(env, user, url);
-  if (path === '/api/memos' && method === 'POST') return createMemo(env, user, await readJson(request), url.origin, request);
+  if (path === '/api/memos' && method === 'POST') return createMemo(env, user, anonMemoBody || await readJson(request), url.origin, request);
   if (path === '/api/stats' && method === 'GET') return stats(env, user);
 
   const memoMatch = path.match(/^\/api\/memo\/(\d+)$/);
@@ -86,7 +108,7 @@ async function apiRoute(request, env, url, path, method) {
 
   // comments
   const cm2 = path.match(/^\/api\/memo\/(\d+)\/comments$/);
-  if (cm2 && method === 'POST') return addComment(env, user, cm2[1], await readJson(request));
+  if (cm2 && method === 'POST') return addComment(env, user, cm2[1], anonCommentBody || await readJson(request));
   const cd = path.match(/^\/api\/comment\/(\d+)$/);
   if (cd && method === 'DELETE') return deleteComment(env, user, cd[1]);
   if (pinMatch && method === 'POST') return togglePin(env, user, pinMatch[1]);

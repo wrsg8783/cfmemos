@@ -342,3 +342,41 @@ a:hover { text-decoration: underline; }
 .comment-login { color: var(--muted-foreground); font-size: 13px; }
 
 .memo-source:hover { background: transparent; cursor: default; }
+
+/* ============ anonymous posting (momo) ============ */
+.composer-id,
+.comment-form-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.anon-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted-foreground, #75716b);
+}
+.anon-id .avatar { width: 24px; height: 24px; }
+.anon-btn {
+  margin-left: auto;
+  border: 1px solid var(--border, #e3e0d9);
+  background: transparent;
+  color: var(--foreground, #37352f);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.anon-btn:hover { border-color: var(--primary, #55b938); color: var(--primary, #55b938); }
+.anon-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted-foreground, #75716b);
+  cursor: pointer;
+  margin-right: auto;
+}
+.comment-form-actions .anon-check { margin-right: auto; }

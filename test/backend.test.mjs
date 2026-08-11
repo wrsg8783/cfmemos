@@ -43,7 +43,7 @@ const DB = {
       bind(...a) { bound.push(...a); return this; },
       async run() {
         const args = bound.slice();
-        if (/^INSERT INTO users/i.test(sql)) { const t=db.users; const row={id:t.nextId++,username:args[0],nickname:args[1],password:args[2],salt:args[3],role:args[4],email:args[5]||'',avatar_url:'',created_ts:args[6],updated_ts:args[7]}; t.rows.push(row); return { meta:{last_row_id:row.id} }; }
+        if (/^INSERT INTO users/i.test(sql)) { const t=db.users; let row; if(args.length===9){ row={id:t.nextId++,username:args[0],nickname:args[1],password:args[2],salt:args[3],role:args[4],email:args[5]||'',avatar_url:args[6]||'',created_ts:args[7],updated_ts:args[8]}; } else { row={id:t.nextId++,username:args[0],nickname:args[1],password:args[2],salt:args[3],role:args[4],email:args[5]||'',avatar_url:'',created_ts:args[6],updated_ts:args[7]}; } t.rows.push(row); return { meta:{last_row_id:row.id} }; }
         if (/^INSERT INTO memos/i.test(sql)) { const t=db.memos; const row={id:t.nextId++,uid:args[0],content:args[1],visibility:args[2],pinned:0,ip:args[3]||'',ip_location:args[4]||'',device:args[5]||'',created_ts:args[6],updated_ts:args[7]}; t.rows.push(row); return { meta:{last_row_id:row.id} }; }
         if (/INSERT OR IGNORE INTO tags/i.test(sql)) { const t=db.tags; if(!t.rows.some(r=>r.uid===args[0]&&r.name===args[1])) t.rows.push({id:t.nextId++,uid:args[0],name:args[1],created_ts:args[2]}); return { meta:{last_row_id:1} }; }
         if (/^INSERT INTO comments/i.test(sql)) { const t=db.comments; t.rows.push({id:t.nextId++,memo_id:args[0],uid:args[1],content:args[2],created_ts:args[3]}); return { meta:{last_row_id: t.rows[t.rows.length-1].id} }; }
@@ -267,6 +267,19 @@ r = await call('/api/memo/'+cmMemoId,{token}); d = await r.json();
 check('get single memo returns link', r.status===200 && !!d.link);
 r = await call('/api/comment/'+commentId,{method:'DELETE',token:bobToken});
 check('delete own comment', r.status===200);
+
+// anonymous posting (momo)
+r = await call('/api/memos',{method:'POST',body:{content:'anonymous memo #anon',anonymous:true}}); d = await r.json();
+check('anonymous memo create (no token)', r.status===201 && d.creator && d.creator.nickname==='momo'); 
+const anonMemoId = d.id;
+const anonMemoAvatar = d.creator && d.creator.avatarUrl;
+check('anonymous memo avatar is momo', r.status===201 && anonMemoAvatar==='https://jsd.oopss.top/uploads/2026/08110001.webp');
+check('anonymous memo is public', r.status===201 && d.visibility==='PUBLIC');
+r = await call('/api/memos?scope=PUBLIC'); d = await r.json();
+check('anonymous memo visible in public plaza', r.status===200 && d.memos.some(m=>m.id===anonMemoId));
+// anonymous comment on the earlier public memo (need a public memo id)
+r = await call('/api/memo/'+cmMemoId+'/comments',{method:'POST',body:{content:'anon comment!',anonymous:true}}); d = await r.json();
+check('anonymous comment (no token)', r.status===201 && d.creator && d.creator.nickname==='momo');
 
 console.log('\n'+pass+' passed, '+fail+' failed');
 process.exit(fail?1:0);

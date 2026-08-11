@@ -74,7 +74,9 @@ export async function createMemo(env, user, body, origin = "", request = null) {
     .run();
 
   const id = res.meta.last_row_id;
-  await syncTags(env, user.id, content);
+  // Skip tag sync for anonymous (shared "momo") uid so one anonymous memo's tags
+  // don't wipe another's.
+  if (!body.anonymous) await syncTags(env, user.id, content);
   const memo = await rowToMemo(env, await env.DB.prepare('SELECT * FROM memos WHERE id = ?').bind(id).first());
 
   return json({ ...memo, link: origin + "/m/" + memo.id }, 201);
