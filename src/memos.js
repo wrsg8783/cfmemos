@@ -153,6 +153,11 @@ export async function deleteMemo(env, user, id) {
   const row = await env.DB.prepare('SELECT * FROM memos WHERE id = ?').bind(id).first();
   if (!row) return error('备忘录不存在。', 404);
   if (row.uid !== user.id) return error('无权操作。', 403);
+  // comments.memo_id 有外键指向 memos(id)，但建表时没写 ON DELETE CASCADE，
+  // 而 D1 默认开启外键约束（PRAGMA foreign_keys = 1）。不先清评论，
+  // 删除「有评论的说说」会直接报 FOREIGN KEY constraint failed，
+  // 上层只能看到一句「服务器内部错误」。
+  await env.DB.prepare('DELETE FROM comments WHERE memo_id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM memos WHERE id = ?').bind(id).run();
   await syncTags(env, user.id, '');
   return json({ message: 'ok' });
