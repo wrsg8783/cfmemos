@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
@@ -129,7 +129,7 @@ function renderInline(text) {
   t = t.replace(/(^|\s)#([\p{L}\p{N}_-]+)/gu, '$1<span class="tag-chip">#$2</span>');
   t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => {
     const src = mirrorJsdelivr(url);
-    return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" data-orig="${esc(url)}" onerror="this.onerror=null;this.src=this.dataset.orig;"/>`;
+    return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" data-orig="${esc(url)}" onerror="this.onerror=null;this.src=this.dataset.orig;"/>`;
   });
   t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -210,7 +210,7 @@ async function api(path, opts = {}) {
 }
 
 function avatarHtml(user, cls) {
-  if (user && user.avatarUrl) return '<div class="avatar ' + (cls || '') + '"><img src="' + esc(user.avatarUrl) + '" alt=""/></div>';
+  if (user && user.avatarUrl) return '<div class="avatar ' + (cls || '') + '"><img src="' + esc(user.avatarUrl) + '" alt="" loading="lazy" decoding="async"/></div>';
   const ch = ((user && (user.nickname || user.username)) || '?').slice(0, 1).toUpperCase();
   return '<div class="avatar ' + (cls || '') + '">' + esc(ch) + '</div>';
 }
@@ -355,7 +355,7 @@ function renderComposer() {
       ${u ? `<button class="anon-btn" data-anon title="切换匿名">${anon ? '退出匿名' : '匿名发布'}</button>` : ''}
     </div>
     <textarea id="composer-input" placeholder="有什么想法？">${esc(state.draft)}</textarea>
-    ${state.pendingImages.length ? `<div class="resource-preview">${state.pendingImages.map((u2, i) => `<div class="rm"><img src="${esc(u2)}" alt=""/><button class="x" data-rmimg="${i}">${IC.close}</button></div>`).join('')}</div>` : ''}
+    ${state.pendingImages.length ? `<div class="resource-preview">${state.pendingImages.map((u2, i) => `<div class="rm"><img src="${esc(u2)}" alt="" loading="lazy" decoding="async"/><button class="x" data-rmimg="${i}">${IC.close}</button></div>`).join('')}</div>` : ''}
     <div class="composer-toolbar">
       <button class="tb-btn" data-tb="img" title="上传图片">${IC.image}</button>
       <div class="spacer"></div>

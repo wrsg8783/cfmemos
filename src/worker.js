@@ -30,9 +30,27 @@ export default {
     }
 
     // ---------------- Static assets ----------------
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    return withAssetCache(res, path);
   },
 };
+
+// Cache policy: HTML revalidates (so new versions are picked up immediately),
+// while versioned/fingerprinted static assets are cached long & immutable.
+function withAssetCache(res, path) {
+  try {
+    const h = new Headers(res.headers);
+    if (path === '/' || path.endsWith('/') || path.endsWith('.html')) {
+      h.set('Cache-Control', 'public, max-age=0, must-revalidate');
+    } else if (/\.(js|css|mjs|svg|png|jpe?g|webp|gif|ico|avif|bmp|woff2?|ttf|otf)$/i.test(path)) {
+      // Assets are versioned via ?v= in the URL, so cache aggressively.
+      h.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  } catch (e) {
+    return res;
+  }
+}
 
 // ---- existing (plain) API ----
 async function apiRoute(request, env, url, path, method) {
