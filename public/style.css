@@ -94,7 +94,7 @@ a:hover { text-decoration: underline; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 36px; padding: 0 14px; border-radius: calc(var(--radius) - 2px);
-  font-size: 14px; font-weight: 500; line-height: 1;
+  font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap;
   transition: opacity 0.15s;
 }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -271,7 +271,8 @@ a:hover { text-decoration: underline; }
 .modal textarea:focus { border-color: var(--ring); }
 .modal .caption { color: var(--muted-foreground); font-size: 12.5px; margin-top: 8px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.modal .row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.modal .row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.modal .row .btn { flex-shrink: 0; }
 .modal .apikey {
   flex: 1; font-family: var(--font-mono); font-size: 12px; padding: 8px 10px;
   border: 1px solid var(--input); border-radius: 6px; background: var(--muted);

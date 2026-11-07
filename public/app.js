@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
