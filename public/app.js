@@ -1,7 +1,7 @@
 /* ============ Memos clone frontend (Memos-style UI) ============ */
 
 // Version guard: force each client to refresh once when a new build deploys
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 try {
   const prev = localStorage.getItem('memos_ver');
   if (prev && prev !== APP_VERSION) {
@@ -74,6 +74,20 @@ async function loadExternalScript(originalUrl) {
     s.onerror = () => resolve(originalUrl);
     document.head.appendChild(s);
   });
+}
+
+// ViewImage lightbox (loaded via jsdelivr mirror; init uses event delegation so it
+// works for dynamically-rendered images). It must be loaded once at startup.
+const VIEW_IMAGE_URL = 'https://cdn.jsdelivr.net/gh/tokinx/ViewImage/view-image.min.js';
+const VIEW_IMAGE_SELECTOR = '.memo img, .comment img, .memo-detail-card img, .comment-content img';
+let viewImageLoaded = false;
+async function loadViewImage() {
+  if (viewImageLoaded) return;
+  viewImageLoaded = true;
+  try {
+    await loadExternalScript(VIEW_IMAGE_URL);
+    if (window.ViewImage) ViewImage.init(VIEW_IMAGE_SELECTOR);
+  } catch (e) { /* lightbox is non-critical enhancement */ }
 }
 
 function toast(msg, isError = false) {
@@ -286,7 +300,7 @@ async function afterAuth(data) {
 function memoCard(m) {
   const isOwn = state.user && m.creator && m.creator.id === state.user.id;
   return `
-  <div class="memo ${m.pinned ? 'pinned-row' : ''}" data-id="${m.id}">
+  <div class="memo ${m.pinned ? 'pinned-row' : ''}" data-id="${m.id}" view-image>
     <div class="memo-head">
       ${avatarHtml(m.creator)}
       <div style="display:flex;flex-direction:column;min-width:0">
@@ -709,6 +723,7 @@ async function logout() {
 
 // ---------- init ----------
 async function init() {
+  loadViewImage(); // lightbox for memo/comment images (one-time, event-delegated)
   // Dedicated URLs: /api-docs (or /docs) → API docs; /m/:id → memo detail with comments
   const docPath = location.pathname;
   if (docPath === '/api-docs' || docPath === '/docs') {
@@ -965,7 +980,7 @@ async function loadDetail() {
 function commentHtml(c) {
   const isOwn = state.user && c.creator && c.creator.id === state.user.id;
   return `
-  <div class="comment">
+  <div class="comment" view-image>
     ${avatarHtml(c.creator)}
     <div class="comment-main">
       <div class="comment-head">

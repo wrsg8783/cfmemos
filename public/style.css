@@ -394,3 +394,6 @@ a:hover { text-decoration: underline; }
   margin-right: auto;
 }
 .comment-form-actions .anon-check { margin-right: auto; }
+
+/* ============ image lightbox (ViewImage) ============ */
+.memo img, .comment img, .memo-detail-card img, .comment-content img { cursor: zoom-in; }
