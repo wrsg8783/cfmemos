@@ -3,7 +3,7 @@ main = "src/worker.js"
 compatibility_date = "2024-11-01"
 
 # Cloudflare account
-account_id = "4c91fc0b9f105188a221992a267e078a"
+account_id = "98dc2466827594f21848465820a86dd5"
 
 # Static assets served from the public directory (run_worker_first so /api/* GETs reach the Worker)
 assets = { directory = "./public", binding = "ASSETS", run_worker_first = true, not_found_handling = "single-page-application" }
@@ -19,14 +19,14 @@ assets = { directory = "./public", binding = "ASSETS", run_worker_first = true, 
 [[d1_databases]]
 binding = "DB"
 database_name = "memos-cf-db"
-database_id = "0e5398ac-e6e9-499f-a583-856b09f69533"
+database_id = "8fe283e9-60e2-4894-ae7a-068badd503ae"
 
 # -------------------------------
 # KV namespace (login sessions)
 # -------------------------------
 [[kv_namespaces]]
 binding = "SESSIONS"
-id = "2cfd17aa01f54f8f9610e5bb66b8456b"
+id = "289df0e9fb834704acc2d706602169c0"
 
 [vars]
 # Image upload service
